@@ -1,3 +1,4 @@
+/*jshint esversion: 8 */
 const express = require('express');
 const router = express.Router();
 const connectToDatabase = require('../models/db');
@@ -55,7 +56,7 @@ router.post('/', async (req, res, next) => {
         const result = await collection.insertOne(req.body);
 
         // mongodb driver v4+ removed result.ops, so build the response from insertedId
-        res.status(201).json({ ...req.body, _id: result.insertedId });
+        res.status(201).json(Object.assign({}, req.body, { _id: result.insertedId }));
     } catch (e) {
         next(e);
     }
