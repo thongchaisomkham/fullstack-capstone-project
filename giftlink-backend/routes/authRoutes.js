@@ -15,7 +15,29 @@ const logger = pino();  // Create a Pino logger instance
 dotenv.config();
 const JWT_SECRET = process.env.JWT_SECRET;
 
+// รับเฉพาะ string กัน NoSQL operator injection เช่น { "$gt": "" }
+const hasValidCredentials = (reqBody) =>
+    typeof reqBody.email === 'string' && typeof reqBody.password === 'string';
+
+// คืน user id จาก Bearer token หรือ null ถ้าไม่มี token หรือ token ไม่ถูกต้อง
+const getUserIdFromToken = (authHeader) => {
+    const match = /^Bearer (\S+)$/i.exec(authHeader || '');
+    if (!match) return null;
+
+    try {
+        const payload = jwt.verify(match[1], JWT_SECRET, { algorithms: ['HS256'] });
+        return payload.user && payload.user.id ? payload.user.id : null;
+    } catch (e) {
+        return null;
+    }
+};
+
 router.post('/register', async (req, res) => {
+    if (!hasValidCredentials(req.body)) {
+        logger.error('Invalid input in register request');
+        return res.status(400).json({ error: 'Invalid input' });
+    }
+
     try {
       //Connect to `giftsdb` in MongoDB through `connectToDatabase` in `db.js`.
 	  const db = await connectToDatabase();
@@ -54,6 +76,11 @@ router.post('/register', async (req, res) => {
 });
 
 router.post('/login', async (req, res) => {
+    if (!hasValidCredentials(req.body)) {
+        logger.error('Invalid input in login request');
+        return res.status(400).json({ error: 'Invalid input' });
+    }
+
     try {
         // const collection = await connectToDatabase();
         const db = await connectToDatabase();
@@ -108,6 +135,13 @@ router.put('/update', async (req, res) => {
             return res.status(400).json({ error: "Email not found in the request headers" });
 		}
 
+        const tokenUserId = getUserIdFromToken(req.headers.authorization);
+
+        if (!tokenUserId) {
+            logger.error('Missing or invalid token in update request');
+            return res.status(401).json({ error: 'Invalid token' });
+        }
+
 		//Task 4: Connect to MongoDB
 		const db = await connectToDatabase();
         const collection = db.collection("users");
@@ -118,6 +152,12 @@ router.put('/update', async (req, res) => {
         if (!existingUser) {
             logger.error('User not found');
             return res.status(404).json({ error: "User not found" });
+        }
+
+        // token ต้องเป็นของเจ้าของอีเมล ไม่งั้นแก้บัญชีคนอื่นได้
+        if (existingUser._id.toString() !== tokenUserId) {
+            logger.error('Token does not match the account owner');
+            return res.status(403).json({ error: 'Forbidden' });
         }
 
         existingUser.firstName = req.body.name;
