@@ -1,0 +1,3 @@
+**/node_modules
+npm-debug.log
+# ห้ามใส่ .env ที่นี่ แล็บ IBM อ่าน MONGO_URL และ JWT_SECRET จาก .env ใน image

@@ -1,0 +1,3 @@
+node_modules
+npm-debug.log
+# ห้ามใส่ build ที่นี่ image ต้องใช้ไฟล์ใน build

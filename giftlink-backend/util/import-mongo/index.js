@@ -43,7 +43,8 @@ async function loadData() {
     }
 }
 
-loadData();
+// import เฉพาะตอนสั่งรันไฟล์นี้เอง ไม่งั้น backend หลาย replica จะ insert พร้อมกันจนข้อมูลซ้ำ
+if (require.main === module) loadData();
 
 module.exports = {
     loadData,

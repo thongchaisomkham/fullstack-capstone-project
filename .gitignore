@@ -39,6 +39,9 @@ bower_components
 *build
 build/Release
 
+# Front end build copied by postbuild
+giftwebsite/build
+
 *build
 
 # Dependency directories
